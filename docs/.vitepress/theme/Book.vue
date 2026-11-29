@@ -21,6 +21,9 @@ const activeId = ref('')
 const expanded = reactive(new Set<string>())
 const drawerOpen = ref(false)
 
+const progress = ref(0)
+const progressMarks = [25, 50, 75, 100]
+
 const resumePosition = ref<SavedPosition | null>(null)
 const trackingEnabled = ref(false)
 
@@ -124,6 +127,17 @@ function savePosition(heading: HTMLElement | undefined) {
   }
 }
 
+function updateProgress() {
+  const content = contentRef.value
+  if (!content) return
+
+  const rect = content.getBoundingClientRect()
+  const scrollable = rect.height - window.innerHeight
+  const fraction = scrollable > 0 ? -rect.top / scrollable : rect.bottom <= window.innerHeight ? 1 : 0
+
+  progress.value = Math.round(Math.min(1, Math.max(0, fraction)) * 100)
+}
+
 let ticking = false
 let saveTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -133,6 +147,8 @@ function onScroll() {
 
   requestAnimationFrame(() => {
     ticking = false
+
+    updateProgress()
 
     const heading = currentHeading()
     activeId.value = heading?.id ?? ''
@@ -145,7 +161,12 @@ function onScroll() {
 }
 
 watch(activeId, (id) => {
-  activePath.value.forEach((p) => expanded.add(p))
+  if (id) {
+    // Keep only the branch containing the active heading open: any previously
+    // expanded section on the same level (and its descendants) collapses.
+    expanded.clear()
+    activePath.value.forEach((p) => expanded.add(p))
+  }
 
   nextTick(() => {
     const sidebar = sidebarRef.value
@@ -196,6 +217,7 @@ onMounted(() => {
   buildToc()
 
   window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onScroll, { passive: true })
   window.addEventListener('keydown', onKeydown)
 
   requestAnimationFrame(() => {
@@ -215,6 +237,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('resize', onScroll)
   window.removeEventListener('keydown', onKeydown)
   clearTimeout(saveTimer)
 })
@@ -262,6 +285,43 @@ onBeforeUnmount(() => {
             <a class="link" href="/">← Back to the blog</a>
           </div>
         </footer>
+      </div>
+    </div>
+
+    <!-- Reading progress indicator -->
+    <div
+      class="fixed z-20 top-3 bottom-3 left-1 xl:left-[calc(50%-32rem-1.5rem)] pointer-events-none"
+      role="progressbar"
+      aria-label="Reading progress"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      :aria-valuenow="progress"
+    >
+      <div class="relative h-full w-0.5">
+        <div class="absolute inset-y-0 left-0 border-l-2 border-dotted border-gray-300 dark:border-slate-600"></div>
+        <div
+          class="absolute top-0 left-0 border-l-2 border-solid border-gray-500 dark:border-gray-400 transition-[height] duration-150"
+          :style="{ height: progress + '%' }"
+        ></div>
+        <div
+          v-for="mark in progressMarks"
+          :key="mark"
+          class="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center"
+          :style="{ top: mark + '%' }"
+        >
+          <span
+            class="block w-2.5 h-2.5 rounded-full border-2 transition-colors"
+            :class="progress >= mark
+              ? 'bg-gray-500 border-gray-500 dark:bg-gray-400 dark:border-gray-400'
+              : 'bg-white dark:bg-slate-900 border-gray-300 dark:border-slate-600'"
+          ></span>
+          <span
+            class="hidden xl:block absolute right-4 text-xs tabular-nums transition-colors"
+            :class="progress >= mark ? 'text-gray-600 dark:text-gray-300 font-semibold' : 'text-gray-400 dark:text-slate-500'"
+          >
+            {{ mark }}%
+          </span>
+        </div>
       </div>
     </div>
 
