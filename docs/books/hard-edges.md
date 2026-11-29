@@ -575,7 +575,7 @@ The `Invoice` would have a similar structure with its \linebreak`RelatedFinancia
 
 Keep in mind that no AR may contain an instance *reference* to another Aggregate Root, so a `ConsumerAgreement` may not keep a list of `FinancialAccount` instances but rather a list of the related Aggregate Root identities or a list of *Value Objects* representing the related Aggregate Root.
 
-# Constructor seems to be getting somewhat long
+### Constructor seems to be getting somewhat long
 
 Keep in mind that an Aggregate Root or Entity should always be *valid*.  This does not mean that it should always be *complete*.
 
@@ -848,7 +848,7 @@ An ORM usually tracks changes to objects using a very finely grained mechanism. 
 
 This is all still persistence-ignorant since these *hints* are not part of any persistence mechanism but part of our domain code that tracks changes.  You will need to make a call on how to deal with these persistence issues.
 	
-# Always valid classes versus an IsValid() method
+### Always valid classes versus an IsValid() method
 
 Keeping in mind that domain objects should always be valid, you may find yourself in a situation where it feels as though you may not have all the data to have your domain object in a valid state.
 
